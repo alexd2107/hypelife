@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: hypelife-orders
+    runtime: python
+    # main.py and requirements.txt are at the repo root, so no rootDir needed.
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ADMIN_PASSWORD          # set a strong password (your dashboard login)
+        sync: false
+      - key: DISCORD_WEBHOOK_URL     # paste your Discord webhook URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://alexd2107.github.io
+      - key: MERCHANT_WALLET
+        value: 3NwyvRqqJw8Zyf2cNpJ6aUkpwpY4ZPkf3VZEqoEDmM3x
+      - key: VERIFY_ONCHAIN
+        value: "1"
+      - key: STORE_URL
+        value: https://alexd2107.github.io/hype24-7/products.html
+      - key: CRYPTO_DISCOUNT_PCT     # crypto buyers pay this % less than the card price
+        value: "3"
+      - key: STRIPE_SECRET_KEY       # from Stripe (sk_live_… or sk_test_…); omit to stay crypto-only
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET   # signing secret of the webhook you create in Stripe (whsec_…)
+        sync: false
+      # - key: DATABASE_URL          # add a Postgres URL (Render/Neon/Supabase) for persistent orders
+      #   sync: false

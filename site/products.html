@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HypeLife</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; color: #111; }
+
+    /* HEADER */
+    header {
+      background: #111; color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-logo { font-size: 1.6rem; font-weight: 900; letter-spacing: 2px; background: linear-gradient(90deg,#ff4500,#ff8c00); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    header input {
+      padding: 0.5rem 0.85rem; border-radius: 6px; border: none;
+      background: #2a2a2a; color: #fff; width: 240px; max-width: 100%; font-size: 0.9rem;
+    }
+    header input::placeholder { color: #999; }
+    #cartBtn {
+      background: #ff4500; color: #fff; border: none; border-radius: 8px;
+      padding: 0.55rem 1.1rem; font-size: 0.95rem; cursor: pointer;
+      display: flex; align-items: center; gap: 0.4rem; font-weight: 600; transition: background 0.2s;
+    }
+    #cartBtn:hover { background: #e03e00; }
+    #cartCount {
+      background: #fff; color: #ff4500; border-radius: 50%;
+      width: 20px; height: 20px; font-size: 0.75rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* FILTERS */
+    .filters {
+      background: #fff; border-bottom: 1px solid #ddd;
+      padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+    .filters label { font-size: 0.85rem; color: #555; font-weight: 600; }
+    .filters select { padding: 0.45rem 0.75rem; border-radius: 6px; border: 1px solid #ccc; font-size: 0.9rem; cursor: pointer; }
+    .solana-badge {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      font-size: 0.72rem; color: #9945FF; font-weight: 600;
+      background: #f3eeff; border-radius: 4px; padding: 0.15rem 0.45rem;
+    }
+
+    /* SECTION TABS */
+    .section-tabs {
+      background: #fff; border-bottom: 2px solid #eee;
+      display: flex; gap: 0; padding: 0 1.5rem;
+    }
+    .tab-btn {
+      padding: 0.9rem 1.5rem; font-size: 1rem; font-weight: 700;
+      border: none; background: none; cursor: pointer; color: #888;
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+      transition: color 0.18s, border-color 0.18s;
+    }
+    .tab-btn:hover { color: #333; }
+    .tab-btn.active { color: #ff4500; border-bottom-color: #ff4500; }
+
+    /* SECTION CONTENT */
+    .section-content { display: none; }
+    .section-content.active { display: block; }
+
+    /* SECTION HEADER */
+    .section-header {
+      padding: 1.25rem 1.5rem 0.5rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .section-header h2 { font-size: 1.3rem; font-weight: 800; }
+    .section-count {
+      background: #f0f0f0; color: #666; border-radius: 20px;
+      padding: 0.2rem 0.65rem; font-size: 0.8rem; font-weight: 600;
+    }
+
+    /* GRID */
+    .product-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 1rem; padding: 1rem 1.25rem 2rem;
+    }
+
+    /* CARD */
+    .product-card {
+      background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+      padding: 1rem; text-align: center; display: flex; flex-direction: column; gap: 0.4rem;
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 6px 18px rgba(0,0,0,0.14); }
+
+    /* FIXED: image no longer forced into square crop */
+    .product-card .img-wrap {
+      width: 100%; background: #f8f8f8; border-radius: 8px;
+      overflow: hidden; margin-bottom: 0.3rem;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 160px;
+    }
+    .product-card img {
+      width: 100%; height: auto; max-height: 220px;
+      object-fit: contain; display: block;
+    }
+    .product-card h3 { font-size: 0.9rem; line-height: 1.3; text-align: left; }
+    .product-card .price { font-size: 1rem; font-weight: 700; color: #ff4500; text-align: left; }
+    .product-card .size-tag {
+      font-size: 0.78rem; color: #555; background: #f0f0f0;
+      border-radius: 4px; padding: 0.2rem 0.5rem; display: inline-block; text-align: left;
+    }
+    .card-size-select { width: 100%; padding: 0.4rem; border-radius: 6px; border: 1px solid #ddd; font-size: 0.85rem; cursor: pointer; }
+    .add-btn {
+      margin-top: auto; background: #111; color: #fff; border: none;
+      border-radius: 8px; padding: 0.55rem; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: background 0.18s;
+    }
+    .add-btn:hover { background: #333; }
+    .add-btn.added { background: #28a745; }
+
+    /* SPINNER */
+    .spinner { grid-column: 1/-1; display: flex; justify-content: center; align-items: center; height: 220px; }
+    .spinner div { width: 42px; height: 42px; border: 4px solid #ddd; border-top-color: #ff4500; border-radius: 50%; animation: spin 0.85s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* EMPTY SECTION */
+    .empty-section {
+      text-align: center; padding: 4rem 2rem; color: #bbb;
+    }
+    .empty-section .es-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+    .empty-section p { font-size: 0.95rem; }
+
+    /* CART OVERLAY */
+    #cartOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; display: none; opacity: 0; transition: opacity 0.25s; }
+    #cartOverlay.open { display: block; opacity: 1; }
+
+    /* CART DRAWER */
+    #cartDrawer {
+      position: fixed; top: 0; right: -440px; width: min(440px, 100vw);
+      height: 100vh; background: #fff; z-index: 201; display: flex; flex-direction: column;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.18); transition: right 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    #cartDrawer.open { right: 0; }
+    .cart-header { background: #111; color: #fff; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; }
+    .cart-header h2 { font-size: 1.1rem; }
+    #closeCart { background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; }
+    #cartItems { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .cart-item { display: flex; gap: 0.75rem; align-items: center; background: #f9f9f9; border-radius: 8px; padding: 0.65rem; border: 1px solid #eee; }
+    .cart-item img { width: 64px; height: 64px; object-fit: contain; border-radius: 6px; background: #f0f0f0; flex-shrink: 0; }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .ci-name { font-size: 0.85rem; font-weight: 600; line-height: 1.3; }
+    .ci-size { font-size: 0.75rem; color: #777; }
+    .ci-price { font-size: 0.9rem; font-weight: 700; color: #ff4500; margin-top: 0.2rem; }
+    .ci-qty { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; }
+    .ci-qty button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #ccc; background: #fff; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .ci-qty span { font-size: 0.9rem; font-weight: 600; min-width: 18px; text-align: center; }
+    .ci-remove { background: none; border: none; color: #aaa; font-size: 1.1rem; cursor: pointer; }
+    .ci-remove:hover { color: #e00; }
+
+    .cart-footer { padding: 1rem 1.25rem; border-top: 1px solid #eee; display: flex; flex-direction: column; gap: 0.75rem; }
+    .cart-total { display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 700; }
+    .cart-total-crypto { display: flex; justify-content: space-between; font-size: 0.85rem; color: #777; }
+
+    #checkoutPanel { display: none; flex-direction: column; gap: 0.75rem; }
+    #checkoutPanel.open { display: flex; }
+    .checkout-title { font-size: 0.85rem; font-weight: 600; color: #555; text-align: center; }
+
+    #connectWalletBtn {
+      width: 100%; padding: 0.75rem; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #9945FF, #14F195);
+      color: #fff; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: opacity 0.18s;
+    }
+    #connectWalletBtn:hover { opacity: 0.88; }
+    #walletInfo { display: none; background: #f0fff4; border: 1px solid #14F195; border-radius: 8px; padding: 0.6rem 0.9rem; font-size: 0.8rem; color: #333; }
+    #walletInfo span { font-weight: 700; color: #9945FF; }
+
+    .currency-toggle { display: flex; gap: 0.5rem; }
+    .cur-btn { flex: 1; padding: 0.55rem; border-radius: 8px; border: 2px solid #eee; background: #fff; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.18s; }
+    .cur-btn.active { border-color: #9945FF; background: #f3eeff; color: #9945FF; }
+
+    .pay-crypto-btn {
+      width: 100%; padding: 0.75rem; border-radius: 10px; border: none;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+      transition: opacity 0.18s; color: #fff;
+    }
+    .pay-crypto-btn:hover { opacity: 0.88; }
+    #paySolBtn  { background: linear-gradient(135deg, #9945FF, #7c3aed); }
+    #payUsdcBtn { background: linear-gradient(135deg, #2775CA, #14F195); }
+    .pay-crypto-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #checkoutBtn, #backBtn { border: none; border-radius: 8px; padding: 0.7rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; width: 100%; transition: background 0.18s; }
+    #checkoutBtn { background: #ff4500; color: #fff; }
+    #checkoutBtn:hover { background: #e03e00; }
+    #backBtn { background: #f0f0f0; color: #333; }
+    #backBtn:hover { background: #e0e0e0; }
+
+    .empty-cart { text-align: center; color: #aaa; padding: 3rem 1rem; font-size: 0.95rem; }
+    .empty-cart span { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; }
+
+    /* MODALS */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 300; display: none; align-items: center; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 16px; padding: 2rem 1.75rem;
+      max-width: 380px; width: 90%; text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      animation: popIn 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-box .icon { font-size: 3rem; margin-bottom: 0.5rem; }
+    .modal-box h2 { font-size: 1.3rem; margin-bottom: 0.5rem; }
+    .modal-box p { color: #555; font-size: 0.9rem; margin-bottom: 0.5rem; line-height: 1.5; }
+    .modal-box .sig { font-size: 0.7rem; color: #aaa; word-break: break-all; margin: 0.5rem 0; }
+    .modal-close { background: #111; color: #fff; border: none; border-radius: 8px; padding: 0.65rem 2rem; font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: background 0.18s; }
+    .modal-close:hover { background: #333; }
+
+    #txStatus { font-size: 0.82rem; text-align: center; color: #9945FF; min-height: 1.2em; }
+    .no-results { grid-column: 1/-1; text-align: center; padding: 3rem; color: #888; }
+
+    /* SHIPPING FORM */
+    .ship-step-title { font-size: 0.95rem; font-weight: 800; color: #111; margin-bottom: 0.15rem; }
+    .ship-form { display: flex; flex-direction: column; gap: 0.55rem; }
+    .ship-form .ship-row { display: flex; gap: 0.55rem; }
+    .ship-form .ship-row > * { flex: 1; min-width: 0; }
+    .ship-form input {
+      width: 100%; padding: 0.6rem 0.75rem; border-radius: 8px;
+      border: 1px solid #ddd; font-size: 0.9rem; background: #fafafa; color: #111;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ship-form input:focus { outline: none; border-color: #ff4500; background: #fff; }
+    .ship-form input::placeholder { color: #aaa; }
+    .ship-form input.invalid { border-color: #e53935; background: #fff5f5; }
+    .field-error { color: #e53935; font-size: 0.8rem; min-height: 1em; text-align: center; }
+    #continueToPayBtn {
+      width: 100%; padding: 0.75rem; border-radius: 10px; border: none;
+      background: #ff4500; color: #fff; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: background 0.18s;
+    }
+    #continueToPayBtn:hover { background: #e03e00; }
+    #continueToPayBtn:disabled { opacity: 0.55; cursor: progress; }
+    #backToShipBtn { background: #f0f0f0; color: #333; border: none; border-radius: 8px; padding: 0.7rem; font-size: 0.9rem; font-weight: 700; cursor: pointer; width: 100%; transition: background 0.18s; }
+    #backToShipBtn:hover { background: #e0e0e0; }
+    .order-ref-badge { font-size: 1rem; font-weight: 800; color: #ff4500; letter-spacing: 1px; margin: 0.25rem 0; }
+    .pay-card-btn {
+      width: 100%; padding: 0.8rem; border-radius: 10px; border: none;
+      background: #111; color: #fff; font-size: 0.98rem; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      transition: background 0.18s;
+    }
+    .pay-card-btn:hover { background: #333; }
+    .pay-card-btn:disabled { opacity: 0.55; cursor: progress; }
+    .pay-divider { display: flex; align-items: center; gap: 0.6rem; color: #999; font-size: 0.78rem; font-weight: 600; margin: 0.2rem 0; }
+    .pay-divider::before, .pay-divider::after { content: ""; flex: 1; height: 1px; background: #e5e5e5; }
+    .save-tag { color: #14b87a; font-weight: 800; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="header-logo">HYPELIFE</span>
+  <input type="text" id="searchBar" placeholder="Search products&hellip;" />
+  <button id="cartBtn">&#x1F6D2; Cart <span id="cartCount">0</span></button>
+</header>
+
+<section class="filters">
+  <label for="sizeFilter">Size:</label>
+  <select id="sizeFilter"><option value="">All Sizes</option></select>
+  <span class="solana-badge">&#x26A1; Crypto Checkout</span>
+</section>
+
+<!-- TABS -->
+<div class="section-tabs">
+  <button class="tab-btn active" data-tab="shoes">&#x1F45F; Shoes <span class="section-count" id="shoesCount">0</span></button>
+  <button class="tab-btn" data-tab="clothing">&#x1F455; Clothing <span class="section-count" id="clothingCount">0</span></button>
+  <button class="tab-btn" data-tab="collectables">&#x1F3C6; Collectables <span class="section-count" id="collectablesCount">0</span></button>
+</div>
+
+<!-- SHOES -->
+<div class="section-content active" id="tab-shoes">
+  <div class="section-header">
+    <h2>&#x1F45F; Shoes</h2>
+  </div>
+  <div class="product-grid" id="gridShoes">
+    <div class="spinner"><div></div></div>
+  </div>
+</div>
+
+<!-- CLOTHING -->
+<div class="section-content" id="tab-clothing">
+  <div class="section-header">
+    <h2>&#x1F455; Clothing</h2>
+  </div>
+  <div class="product-grid" id="gridClothing"></div>
+</div>
+
+<!-- COLLECTABLES -->
+<div class="section-content" id="tab-collectables">
+  <div class="section-header">
+    <h2>&#x1F3C6; Collectables</h2>
+  </div>
+  <div class="product-grid" id="gridCollectables"></div>
+</div>
+
+<!-- CART -->
+<div id="cartOverlay"></div>
+<div id="cartDrawer">
+  <div class="cart-header">
+    <h2>Your Cart &#x1F6D2;</h2>
+    <button id="closeCart">&times;</button>
+  </div>
+  <div id="cartItems"></div>
+  <div class="cart-footer">
+    <div class="cart-total"><span>Total (USD)</span><span id="cartTotal">$0.00</span></div>
+    <div class="cart-total-crypto"><span id="cryptoLabel">&#x2248; SOL</span><span id="cartCrypto">&mdash;</span></div>
+    <button id="checkoutBtn" style="display:none">Checkout &rarr;</button>
+    <div id="checkoutPanel">
+
+      <!-- STEP 1 — SHIPPING -->
+      <div id="shipStep">
+        <p class="ship-step-title">&#x1F4E6; Where should we ship it?</p>
+        <div class="ship-form">
+          <input id="sfName"    placeholder="Full name *" autocomplete="name">
+          <input id="sfEmail"   placeholder="Email *" type="email" autocomplete="email">
+          <input id="sfPhone"   placeholder="Phone (for delivery)" autocomplete="tel">
+          <input id="sfAddr1"   placeholder="Street address *" autocomplete="address-line1">
+          <input id="sfAddr2"   placeholder="Apt, suite, unit (optional)" autocomplete="address-line2">
+          <div class="ship-row">
+            <input id="sfCity"  placeholder="City *" autocomplete="address-level2">
+            <input id="sfState" placeholder="State" autocomplete="address-level1">
+          </div>
+          <div class="ship-row">
+            <input id="sfZip"     placeholder="ZIP / Postal *" autocomplete="postal-code">
+            <input id="sfCountry" placeholder="Country" value="US" autocomplete="country">
+          </div>
+        </div>
+        <div class="field-error" id="shipError"></div>
+        <button id="continueToPayBtn">Continue to Payment &rarr;</button>
+        <button id="backBtn">&larr; Back to cart</button>
+      </div>
+
+      <!-- STEP 2 — PAYMENT -->
+      <div id="payStep" style="display:none">
+        <p class="checkout-title">Choose how to pay</p>
+        <button class="pay-card-btn" id="payCardBtn">&#x1F4B3; Pay with Card &middot; $<span id="cardPriceLbl">0.00</span></button>
+        <div class="pay-divider" id="cryptoDivider">or pay with crypto &amp; <span class="save-tag">save <span id="discLbl">3</span>%</span></div>
+        <button id="connectWalletBtn">
+          <svg width="20" height="20" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#AB9FF2"/><path d="M27.5 14.5C26.1 11.5 22.5 9.5 20 9.5C14.2 9.5 9.5 14.2 9.5 20S14.2 30.5 20 30.5C23.5 30.5 26.6 28.8 28.5 26.1" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M30.5 20H19.5M19.5 20L23 16.5M19.5 20L23 23.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Connect Phantom Wallet
+        </button>
+        <div id="walletInfo">Connected: <span id="walletAddr"></span></div>
+        <div class="currency-toggle">
+          <button class="cur-btn active" id="curSol">&#x25CE; SOL</button>
+          <button class="cur-btn" id="curUsdc">&#x25CE; USDC</button>
+        </div>
+        <button class="pay-crypto-btn" id="paySolBtn" disabled>Pay with SOL</button>
+        <button class="pay-crypto-btn" id="payUsdcBtn" disabled style="display:none">Pay with USDC</button>
+        <div id="txStatus"></div>
+        <button id="backToShipBtn">&larr; Edit shipping</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="successModal">
+  <div class="modal-box">
+    <div class="icon">&#x2705;</div>
+    <h2>Order Confirmed!</h2>
+    <div class="order-ref-badge" id="orderRefBadge"></div>
+    <p>Payment received. We'll email you when it ships.</p>
+    <div id="cryptoTxInfo">
+      <p style="font-size:0.78rem;color:#888;margin-bottom:0.2rem">Transaction signature:</p>
+      <div class="sig" id="txSig"></div>
+      <p style="font-size:0.8rem;color:#9945FF">View on <a id="explorerLink" href="#" target="_blank" rel="noopener">Solana Explorer &#x2197;</a></p>
+    </div>
+    <button class="modal-close" id="successClose">Done</button>
+  </div>
+</div>
+<div class="modal-bg" id="errorModal">
+  <div class="modal-box">
+    <div class="icon">&#x274C;</div>
+    <h2>Payment Failed</h2>
+    <p id="errorMsg">Something went wrong. Please try again.</p>
+    <button class="modal-close" id="errorClose">Close</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://unpkg.com/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
+<script src="https://unpkg.com/@solana/spl-token@0.4.9/lib/index.iife.js"></script>
+<script>
+// ── CONFIG ───────────────────────────────────────────────
+const MERCHANT_WALLET = '3NwyvRqqJw8Zyf2cNpJ6aUkpwpY4ZPkf3VZEqoEDmM3x';
+const USDC_MINT       = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const RPC_ENDPOINT    = 'https://api.mainnet-beta.solana.com';
+
+// ⬇️  Set this to your deployed backend (Render) URL. No trailing slash.
+//     e.g. 'https://hypelife-orders.onrender.com'
+const BACKEND_URL     = 'https://YOUR-BACKEND.onrender.com';
+
+// Crypto buyers pay this % less than the posted (card) price.
+// Keep this the same as CRYPTO_DISCOUNT_PCT on the backend.
+const CRYPTO_DISCOUNT_PCT = 3;
+
+// ── CATEGORY KEYWORDS ────────────────────────────────────
+
+// Collectables checked FIRST — tennis balls, plush, wilson, etc.
+const COLLECTABLE_KEYWORDS = [
+  'tennis ball','tennis balls','jumbo ball','wilson ball','plush','stuffed',
+  'figure','figurine','toy','card','cards','poster',
+  'keychain','keyring','Lebarbie','puzzle','bobblehead','statue','display',
+  'ornament','charm','badge','patch','sticker','decal','foam ball',
+  'mini ball','racquet crew','kith wilson tennis'
+];
+
+const SHOE_KEYWORDS = [
+  'dunk','air force','air max','yeezy','jordan','nike','adidas','new balance',
+  'asics','reebok','vans','converse','ugg tasman','ugg tazz','ugg boot',
+  'ugg classic','sneaker','foamposite','kd ','lebron','sb ','cleat',
+  'slide','sandal','samba','gazelle','ultraboost','foam runner','croc',
+  'birkenstock','saucony','puma','on cloud','hoka','travis scott',
+  'off-white','sacai','comme des','cdg','chuck','cortez','waffle',
+  'gel-','gt-','990','574','990v','cpfm','mschf','sperry','timberland',
+  'loafer','mule','clog','platform','salehe','kobe','retro','blazer low',
+  'air jordan','react','zoom','flyknit','boost','superstar','Asics',
+  'ultraboost','campus','forum','rivalry','ozweego','nmd','ultraboost'
+];
+
+const CLOTHING_KEYWORDS = [
+  'shirt','tee','hoodie','jacket','pant','short','hat','cap','beanie','sock',
+  'crewneck','sweatshirt','zip','puffer','coat','fleece','balaclava','glove',
+  'scarf','jersey','vest','polo','cardigan','sweater','windbreaker','anorak',
+  'bape','supreme shirt','stussy','palace tee','off white hoodie',
+  'essentials hoodie','fear of god shirt','apparel','garment','denim','jean',
+  'trouser','legging','compression','tank','longsleeve','long sleeve',
+  'rugby shirt','flannel','button up','quarter zip','half zip','crew neck',
+  'tracksuit','sweatpant','jogger','cargo','chino','khaki','trench',
+  'rain jacket','down jacket','bubble jacket','bomber','varsity jacket',
+  'kith wilson black','kith wilson white'
+];
+
+function classifyProduct(name) {
+  const n = name.toLowerCase();
+  for (const kw of COLLECTABLE_KEYWORDS) { if (n.includes(kw)) return 'collectables'; }
+  for (const kw of SHOE_KEYWORDS)        { if (n.includes(kw)) return 'shoes'; }
+  for (const kw of CLOTHING_KEYWORDS)    { if (n.includes(kw)) return 'clothing'; }
+  return 'collectables';
+}
+
+// ── CSV URLS ─────────────────────────────────────────────
+const csvUrls = [
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=10727842&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=2080136486&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=184084881&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=1280515311&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=1929692327&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=1941135183&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=234881949&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=0&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=834494988&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=1649195567&single=true&output=csv",
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRNR2S9ChRZ0QgYCH4EpAUK7KyVP-VwS4tTQhChdsGkA7h0sQNj0fjNvj-tDiAre66zzY6hIsKAdB-1/pub?gid=1978474466&single=true&output=csv"
+];
+
+// ── STATE ────────────────────────────────────────────────
+let allProducts = [], cart = [], connectedPublicKey = null;
+let solPriceUSD = null, selectedCurrency = 'SOL';
+let categorized = { shoes: [], clothing: [], collectables: [] };
+let currentOrderRef = null;
+
+// ── DOM ──────────────────────────────────────────────────
+const sizeFilter    = document.getElementById('sizeFilter');
+const searchBar     = document.getElementById('searchBar');
+const cartBtn       = document.getElementById('cartBtn');
+const cartCount     = document.getElementById('cartCount');
+const cartOverlay   = document.getElementById('cartOverlay');
+const cartDrawer    = document.getElementById('cartDrawer');
+const closeCartBtn  = document.getElementById('closeCart');
+const cartItemsEl   = document.getElementById('cartItems');
+const cartTotalEl   = document.getElementById('cartTotal');
+const cartCryptoEl  = document.getElementById('cartCrypto');
+const cryptoLabelEl = document.getElementById('cryptoLabel');
+const checkoutBtn   = document.getElementById('checkoutBtn');
+const checkoutPanel = document.getElementById('checkoutPanel');
+const backBtn       = document.getElementById('backBtn');
+const connectBtn    = document.getElementById('connectWalletBtn');
+const walletInfo    = document.getElementById('walletInfo');
+const walletAddrEl  = document.getElementById('walletAddr');
+const paySolBtn     = document.getElementById('paySolBtn');
+const payUsdcBtn    = document.getElementById('payUsdcBtn');
+const txStatus      = document.getElementById('txStatus');
+
+// ── TABS ─────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section-content').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── PRICE FETCH ──────────────────────────────────────────
+async function fetchPrices() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd');
+    solPriceUSD = (await r.json()).solana.usd;
+    updateCryptoDisplay();
+  } catch(e) {}
+}
+
+// ── CSV ──────────────────────────────────────────────────
+function fetchCSV(url) {
+  return new Promise(resolve => {
+    Papa.parse(url, { download:true, header:true, complete:r=>resolve(r.data), error:()=>resolve([]) });
+  });
+}
+
+async function loadProducts() {
+  const all = await Promise.all(csvUrls.map(fetchCSV));
+  allProducts = all.flat().filter(p => p.name && p.price);
+
+  // Auto-categorize
+  categorized = { shoes: [], clothing: [], collectables: [] };
+  allProducts.forEach(p => categorized[classifyProduct(p.name)].push(p));
+
+  document.getElementById('shoesCount').textContent       = categorized.shoes.length;
+  document.getElementById('clothingCount').textContent    = categorized.clothing.length;
+  document.getElementById('collectablesCount').textContent= categorized.collectables.length;
+
+  populateSizeFilter();
+  renderSection('shoes', categorized.shoes);
+  renderSection('clothing', categorized.clothing);
+  renderSection('collectables', categorized.collectables);
+}
+
+// ── SIZE FILTER ───────────────────────────────────────────
+function splitSizes(raw) {
+  if (!raw) return [];
+  return raw.split(/[,\/;|]+/)
+    .map(s => s.trim())
+    .filter(s => {
+      // Valid size formats:
+      // 10, 7.5        — no suffix (unisex/mens)
+      // 6W, 6.5W       — W = Women's
+      // 10M, 10.5M     — M = Men's
+      // 4C, 4.5C       — C = Preschool/Toddler
+      // 5Y, 6.5Y       — Y = Grade School
+      // Reject: X3, X4 (quantity), purely alpha strings
+      return s && /^[0-9]+(\.[0-9]+)?[WwMmCcYy]?$/.test(s);
+    });
+}
+
+// Returns a human-readable label for a size suffix
+function sizeLabel(size) {
+  const match = size.match(/^([0-9.]+)([WwMmCcYy]?)$/);
+  if (!match) return size;
+  const num = match[1];
+  const suffix = match[2].toUpperCase();
+  const labels = { 'W': "Women's", 'M': "Men's", 'C': 'Preschool/Toddler', 'Y': 'Grade School', '': '' };
+  return suffix ? `${num} ${labels[suffix]}` : num;
+}
+
+function populateSizeFilter() {
+  const sizeSet = new Set();
+  allProducts.forEach(p => splitSizes(p.size).forEach(s => sizeSet.add(s)));
+  const sorted = [...sizeSet].sort((a,b) => parseFloat(a)-parseFloat(b));
+  sizeFilter.innerHTML = '<option value="">All Sizes</option>';
+  sorted.forEach(sz => {
+    const opt = document.createElement('option');
+    opt.value = sz; opt.textContent = sizeLabel(sz);
+    sizeFilter.appendChild(opt);
+  });
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function renderSection(section, products) {
+  const grid = document.getElementById('grid' + section.charAt(0).toUpperCase() + section.slice(1));
+  grid.innerHTML = '';
+
+  if (!products.length) {
+    grid.innerHTML = `<div class="empty-section" style="grid-column:1/-1">
+      <div class="es-icon">${section==='clothing'?'👕':section==='collectables'?'🏆':'👟'}</div>
+      <p>No ${section} found.</p>
+    </div>`;
+    return;
+  }
+
+  products.forEach(p => {
+    const sizes = p.size ? p.size.split(',').map(s=>s.trim()).filter(Boolean) : [];
+    const multiSize = sizes.length > 1;
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    const sizeHTML = multiSize
+      ? `<select class="card-size-select">${sizes.map(s=>`<option value="${s}">${sizeLabel(s)}</option>`).join('')}</select>`
+      : `<span class="size-tag">Size: ${sizes[0] ? sizeLabel(sizes[0]) : 'N/A'}</span>`;
+    card.innerHTML = `
+      <div class="img-wrap">
+        <img src="${p.picture||''}" alt="${p.name}" loading="lazy"
+             onerror="this.parentElement.style.background='#f0f0f0';this.style.display='none'">
+      </div>
+      <h3>${p.name}</h3>
+      <p class="price">${p.price}</p>
+      ${sizeHTML}
+      <button class="add-btn">Add to Cart</button>`;
+    card.querySelector('.add-btn').addEventListener('click', function() {
+      const sel = card.querySelector('.card-size-select');
+      const size = sel ? sel.value : (sizes[0]||'N/A');
+      addToCart(p, size);
+      this.textContent = '✓ Added!';
+      this.classList.add('added');
+      setTimeout(() => { this.textContent = 'Add to Cart'; this.classList.remove('added'); }, 1500);
+    });
+    grid.appendChild(card);
+  });
+}
+
+// ── FILTER ───────────────────────────────────────────────
+function applyFilters() {
+  const term = searchBar.value.toLowerCase().trim();
+  const sz   = sizeFilter.value.trim();
+  ['shoes','clothing','collectables'].forEach(section => {
+    const filtered = categorized[section].filter(p => {
+      const nameMatch = p.name.toLowerCase().includes(term);
+      const pSizes = splitSizes(p.size);
+      const sizeMatch = !sz || pSizes.includes(sz);
+      return nameMatch && sizeMatch;
+    });
+    renderSection(section, filtered);
+  });
+}
+searchBar.addEventListener('input', applyFilters);
+sizeFilter.addEventListener('change', applyFilters);
+
+// ── CART ─────────────────────────────────────────────────
+function parsePriceNum(str) { return parseFloat((str||'').replace(/[^0-9.]/g,''))||0; }
+function getTotalUSD() { return cart.reduce((s,c)=>s+c.priceNum*c.qty,0); }
+function getCryptoUSD() { return getTotalUSD() * (1 - CRYPTO_DISCOUNT_PCT/100); }
+
+function addToCart(product, size) {
+  const key = product.name+'|'+size;
+  const ex = cart.find(c=>c.key===key);
+  if (ex) ex.qty++;
+  else cart.push({ key, name:product.name, price:product.price, priceNum:parsePriceNum(product.price), size, picture:product.picture||'', qty:1 });
+  updateCartUI();
+}
+function removeFromCart(key) { cart=cart.filter(c=>c.key!==key); updateCartUI(); }
+function changeQty(key, delta) {
+  const item=cart.find(c=>c.key===key); if(!item) return;
+  item.qty+=delta;
+  if(item.qty<=0) removeFromCart(key); else updateCartUI();
+}
+
+function updateCryptoDisplay() {
+  const total = getCryptoUSD();
+  const disc = CRYPTO_DISCOUNT_PCT ? ` (\u2212${CRYPTO_DISCOUNT_PCT}%)` : '';
+  if (selectedCurrency==='SOL') {
+    cryptoLabelEl.textContent='≈ SOL'+disc;
+    cartCryptoEl.textContent = solPriceUSD ? (total/solPriceUSD).toFixed(4)+' SOL' : 'fetching…';
+  } else {
+    cryptoLabelEl.textContent='≈ USDC'+disc;
+    cartCryptoEl.textContent = total.toFixed(2)+' USDC';
+  }
+}
+
+function updateCartUI() {
+  cartCount.textContent = cart.reduce((s,c)=>s+c.qty,0);
+  cartTotalEl.textContent = '$'+getTotalUSD().toFixed(2);
+  updateCryptoDisplay();
+  if (cart.length===0) {
+    cartItemsEl.innerHTML='<div class="empty-cart"><span>🛒</span>Your cart is empty.<br>Add some products!</div>';
+    checkoutBtn.style.display='none'; checkoutPanel.classList.remove('open');
+  } else {
+    checkoutBtn.style.display='block'; cartItemsEl.innerHTML='';
+    cart.forEach(item => {
+      const el=document.createElement('div'); el.className='cart-item';
+      el.innerHTML=`
+        <img src="${item.picture}" alt="${item.name}" onerror="this.src='';this.style.background='#eee'">
+        <div class="cart-item-info">
+          <div class="ci-name">${item.name}</div>
+          <div class="ci-size">Size: ${item.size}</div>
+          <div class="ci-price">${item.price}</div>
+          <div class="ci-qty">
+            <button data-key="${item.key}" data-d="-1">−</button>
+            <span>${item.qty}</span>
+            <button data-key="${item.key}" data-d="1">+</button>
+          </div>
+        </div>
+        <button class="ci-remove" data-key="${item.key}">🗑</button>`;
+      el.querySelectorAll('.ci-qty button').forEach(b=>b.addEventListener('click',()=>changeQty(b.dataset.key,parseInt(b.dataset.d))));
+      el.querySelector('.ci-remove').addEventListener('click',()=>removeFromCart(item.key));
+      cartItemsEl.appendChild(el);
+    });
+  }
+}
+
+function openCart() { checkoutPanel.classList.remove('open'); if(cart.length) checkoutBtn.style.display='block'; cartOverlay.classList.add('open'); cartDrawer.classList.add('open'); }
+function closeCartFn() { cartOverlay.classList.remove('open'); cartDrawer.classList.remove('open'); }
+cartBtn.addEventListener('click', openCart);
+closeCartBtn.addEventListener('click', closeCartFn);
+cartOverlay.addEventListener('click', closeCartFn);
+// ── CHECKOUT STEPS + ORDER CREATION ──────────────────────
+const shipStep        = document.getElementById('shipStep');
+const payStep         = document.getElementById('payStep');
+const continueToPayBtn= document.getElementById('continueToPayBtn');
+const backToShipBtn   = document.getElementById('backToShipBtn');
+const shipError       = document.getElementById('shipError');
+const payCardBtn      = document.getElementById('payCardBtn');
+const cardPriceLbl    = document.getElementById('cardPriceLbl');
+const cryptoDivider   = document.getElementById('cryptoDivider');
+let   cardEnabled     = false;   // set from backend /api/health
+
+// reflect the discount % everywhere it's shown
+document.getElementById('discLbl').textContent = CRYPTO_DISCOUNT_PCT;
+
+function showShipStep() { shipStep.style.display='block'; payStep.style.display='none'; }
+function showPayStep()  {
+  shipStep.style.display='none'; payStep.style.display='block';
+  cardPriceLbl.textContent = getTotalUSD().toFixed(2);     // posted (card) price
+  payCardBtn.style.display = cardEnabled ? 'flex' : 'none';
+  cryptoDivider.style.display = cardEnabled ? 'flex' : 'none';
+}
+
+// Pay with card → ask backend for a Stripe Checkout session, then redirect.
+payCardBtn.addEventListener('click', async ()=>{
+  if (!currentOrderRef) return;
+  payCardBtn.disabled=true; const old=payCardBtn.innerHTML; payCardBtn.textContent='Redirecting…';
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/orders/${currentOrderRef}/checkout-session`, { method:'POST' });
+    if (!res.ok) throw new Error('session');
+    const { url } = await res.json();
+    window.location.href = url;          // Stripe-hosted payment page
+  } catch(e) {
+    txStatus.textContent = 'Could not start card checkout. Try crypto, or retry.';
+    payCardBtn.disabled=false; payCardBtn.innerHTML=old;
+  }
+});
+
+checkoutBtn.addEventListener('click', ()=>{
+  checkoutBtn.style.display='none';
+  checkoutPanel.classList.add('open');
+  showShipStep();                 // always start at shipping
+  shipError.textContent='';
+});
+backBtn.addEventListener('click', ()=>{   // back to cart
+  checkoutPanel.classList.remove('open');
+  checkoutBtn.style.display='block';
+});
+backToShipBtn.addEventListener('click', showShipStep);
+
+function gatherShipping() {
+  const v = id => document.getElementById(id).value.trim();
+  return {
+    name:v('sfName'), email:v('sfEmail'), phone:v('sfPhone'),
+    address1:v('sfAddr1'), address2:v('sfAddr2'), city:v('sfCity'),
+    state:v('sfState'), zip:v('sfZip'), country:v('sfCountry') || 'US'
+  };
+}
+
+function validateShipping(c) {
+  const required = { sfName:c.name, sfEmail:c.email, sfAddr1:c.address1, sfCity:c.city, sfZip:c.zip };
+  document.querySelectorAll('.ship-form input').forEach(i=>i.classList.remove('invalid'));
+  for (const [id, val] of Object.entries(required)) {
+    if (!val) { document.getElementById(id).classList.add('invalid'); return 'Please fill in all required (*) fields.'; }
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) {
+    document.getElementById('sfEmail').classList.add('invalid'); return 'Please enter a valid email address.';
+  }
+  return null;
+}
+
+continueToPayBtn.addEventListener('click', async ()=>{
+  if (!cart.length) { shipError.textContent='Your cart is empty.'; return; }
+  const customer = gatherShipping();
+  const err = validateShipping(customer);
+  if (err) { shipError.textContent = err; return; }
+
+  shipError.textContent=''; continueToPayBtn.disabled=true; continueToPayBtn.textContent='Saving order…';
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/orders`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        items: cart.map(c=>({name:c.name,size:c.size,qty:c.qty,priceNum:c.priceNum,price:c.price})),
+        total_usd: getTotalUSD(),
+        customer
+      })
+    });
+    if (!res.ok) throw new Error('server '+res.status);
+    const data = await res.json();
+    currentOrderRef = data.ref;
+    showPayStep();                  // reveal wallet/pay UI
+  } catch(e) {
+    shipError.textContent = 'Could not reach the order server. Please try again in a moment.';
+  } finally {
+    continueToPayBtn.disabled=false; continueToPayBtn.textContent='Continue to Payment →';
+  }
+});
+
+// Tell the backend the wallet payment succeeded (non-blocking: money already moved).
+async function confirmOrder(signature, method) {
+  if (!currentOrderRef) return;
+  try {
+    await fetch(`${BACKEND_URL}/api/orders/${currentOrderRef}/confirm`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ payment_ref: signature, payment_method: method })
+    });
+  } catch(e) { /* order already exists as pending; merchant can reconcile by tx */ }
+}
+
+// ── CURRENCY TOGGLE ───────────────────────────────────────
+document.getElementById('curSol').addEventListener('click', ()=>{
+  selectedCurrency='SOL';
+  document.getElementById('curSol').classList.add('active');
+  document.getElementById('curUsdc').classList.remove('active');
+  paySolBtn.style.display='block'; payUsdcBtn.style.display='none';
+  updateCryptoDisplay();
+});
+document.getElementById('curUsdc').addEventListener('click', ()=>{
+  selectedCurrency='USDC';
+  document.getElementById('curUsdc').classList.add('active');
+  document.getElementById('curSol').classList.remove('active');
+  payUsdcBtn.style.display='block'; paySolBtn.style.display='none';
+  updateCryptoDisplay();
+});
+
+// ── PHANTOM ───────────────────────────────────────────────
+function getProvider() {
+  if ('phantom' in window && window.phantom?.solana?.isPhantom) return window.phantom.solana;
+  if ('solana' in window && window.solana?.isPhantom) return window.solana;
+  return null;
+}
+connectBtn.addEventListener('click', async ()=>{
+  const provider=getProvider();
+  if (!provider) { window.open('https://phantom.app/','_blank'); return; }
+  try {
+    const resp=await provider.connect();
+    connectedPublicKey=resp.publicKey.toString();
+    walletAddrEl.textContent=connectedPublicKey.slice(0,4)+'...'+connectedPublicKey.slice(-4);
+    walletInfo.style.display='block'; connectBtn.style.display='none';
+    paySolBtn.disabled=false; payUsdcBtn.disabled=false;
+  } catch(e) { txStatus.textContent='Wallet connection cancelled.'; }
+});
+
+// ── SOL PAYMENT ───────────────────────────────────────────
+paySolBtn.addEventListener('click', async ()=>{
+  if (!connectedPublicKey) { txStatus.textContent='Connect your wallet first.'; return; }
+  if (!solPriceUSD) { txStatus.textContent='SOL price not loaded yet.'; return; }
+  const lamports=Math.round((getCryptoUSD()/solPriceUSD)*solanaWeb3.LAMPORTS_PER_SOL);
+  txStatus.textContent='Preparing transaction…'; paySolBtn.disabled=true;
+  try {
+    const provider=getProvider();
+    const connection=new solanaWeb3.Connection(RPC_ENDPOINT,'confirmed');
+    const fromPubkey=new solanaWeb3.PublicKey(connectedPublicKey);
+    const toPubkey=new solanaWeb3.PublicKey(MERCHANT_WALLET);
+    const {blockhash}=await connection.getLatestBlockhash();
+    const tx=new solanaWeb3.Transaction({recentBlockhash:blockhash,feePayer:fromPubkey});
+    tx.add(solanaWeb3.SystemProgram.transfer({fromPubkey,toPubkey,lamports}));
+    txStatus.textContent='Please approve in Phantom…';
+    const {signature}=await provider.signAndSendTransaction(tx);
+    txStatus.textContent='Confirming…';
+    await connection.confirmTransaction(signature,'confirmed');
+    await confirmOrder(signature,'crypto_sol');
+    showSuccess(signature);
+  } catch(e) { showError(e.message||'Transaction failed.'); }
+  finally { paySolBtn.disabled=false; }
+});
+
+// ── USDC PAYMENT ──────────────────────────────────────────
+payUsdcBtn.addEventListener('click', async ()=>{
+  if (!connectedPublicKey) { txStatus.textContent='Connect your wallet first.'; return; }
+  const usdcAmount=Math.round(getCryptoUSD()*1_000_000);
+  txStatus.textContent='Preparing USDC transaction…'; payUsdcBtn.disabled=true;
+  try {
+    const provider=getProvider();
+    const connection=new solanaWeb3.Connection(RPC_ENDPOINT,'confirmed');
+    const fromPubkey=new solanaWeb3.PublicKey(connectedPublicKey);
+    const toPubkey=new solanaWeb3.PublicKey(MERCHANT_WALLET);
+    const mintPubkey=new solanaWeb3.PublicKey(USDC_MINT);
+    const fromATA=await splToken.getAssociatedTokenAddress(mintPubkey,fromPubkey);
+    const toATA=await splToken.getAssociatedTokenAddress(mintPubkey,toPubkey);
+    const {blockhash}=await connection.getLatestBlockhash();
+    const tx=new solanaWeb3.Transaction({recentBlockhash:blockhash,feePayer:fromPubkey});
+    const toATAInfo=await connection.getAccountInfo(toATA);
+    if (!toATAInfo) tx.add(splToken.createAssociatedTokenAccountInstruction(fromPubkey,toATA,toPubkey,mintPubkey));
+    tx.add(splToken.createTransferInstruction(fromATA,toATA,fromPubkey,usdcAmount));
+    txStatus.textContent='Please approve in Phantom…';
+    const {signature}=await provider.signAndSendTransaction(tx);
+    txStatus.textContent='Confirming…';
+    await connection.confirmTransaction(signature,'confirmed');
+    await confirmOrder(signature,'crypto_usdc');
+    showSuccess(signature);
+  } catch(e) { showError(e.message||'USDC transaction failed.'); }
+  finally { payUsdcBtn.disabled=false; }
+});
+
+// ── MODALS ────────────────────────────────────────────────
+function showSuccess(sig, isCard) {
+  const badge = document.getElementById('orderRefBadge');
+  if (badge) badge.textContent = currentOrderRef ? 'Order ' + currentOrderRef : '';
+  const info = document.getElementById('cryptoTxInfo');
+  if (isCard) {
+    if (info) info.style.display='none';
+  } else {
+    if (info) info.style.display='block';
+    document.getElementById('txSig').textContent=sig;
+    document.getElementById('explorerLink').href=`https://explorer.solana.com/tx/${sig}`;
+  }
+  document.getElementById('successModal').classList.add('open');
+  closeCartFn(); cart=[]; updateCartUI(); txStatus.textContent='';
+  currentOrderRef=null; showShipStep();
+}
+function showError(msg) {
+  document.getElementById('errorMsg').textContent=msg;
+  document.getElementById('errorModal').classList.add('open');
+  txStatus.textContent='';
+}
+document.getElementById('successClose').addEventListener('click',()=>document.getElementById('successModal').classList.remove('open'));
+document.getElementById('errorClose').addEventListener('click',()=>document.getElementById('errorModal').classList.remove('open'));
+
+// ── BOOT ─────────────────────────────────────────────────
+loadProducts();
+fetchPrices();
+setInterval(fetchPrices, 60000);
+
+// Detect whether card payments are enabled on the backend.
+(async ()=>{
+  try {
+    const h = await (await fetch(`${BACKEND_URL}/api/health`)).json();
+    cardEnabled = !!h.stripe;
+  } catch(e) { cardEnabled = false; }
+})();
+
+// Returning from Stripe Checkout?  (success_url = ...?paid=card&ref=HL-XXXX)
+(function handleStripeReturn(){
+  const p = new URLSearchParams(location.search);
+  if (p.get('paid')==='card' && p.get('ref')) {
+    currentOrderRef = p.get('ref');
+    showSuccess(null, true);
+    history.replaceState({}, '', location.pathname);
+  }
+})();
+</script>
+</body>
+</html>
